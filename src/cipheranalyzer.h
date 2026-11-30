@@ -9,9 +9,12 @@
 #include <boost/asio/thread_pool.hpp>
 #include <boost/bind.hpp>
 #include <builders/roundbuilder.h>
+#include <map>
 #include <pthread.h>
 #include <semaphore.h>
+#include <string>
 #include <unistd.h>
+#include <vector>
 
 class CipherAnalyzer;
 

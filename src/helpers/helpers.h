@@ -6,7 +6,10 @@
 
 #include <boost/dynamic_bitset.hpp>
 #include <functional>
+#include <memory>
+#include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 using namespace boost;

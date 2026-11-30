@@ -4,3 +4,4 @@ build
 doxygen_extra.css
 doxygen_layout.xml
 !docs/doxygen_extra.css
+CMakeLists.txt.user*

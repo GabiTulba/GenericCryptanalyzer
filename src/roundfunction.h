@@ -11,7 +11,10 @@
 #include "box/sbox.h"
 #include "box/xorbox.h"
 #include <builders/abstractboxbuilder.h>
+#include <map>
 #include <queue>
+#include <string>
+#include <vector>
 
 /**
  * @brief a RoundFunction is a graph-like collection of boxes (or nodes) that are connected with eachother through

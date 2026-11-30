@@ -1,4 +1,5 @@
 #include "eboxbuilder.h"
+#include <algorithm>
 
 EBoxBuilder::EBoxBuilder(vector<size_t> bit_expansion) : bit_expansion(bit_expansion) {}
 

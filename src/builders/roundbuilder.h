@@ -2,7 +2,10 @@
 #define ROUNDBUILDER_H
 
 #include "abstractboxbuilder.h"
+#include <map>
 #include <roundfunction.h>
+#include <string>
+#include <vector>
 
 class RoundBuilder {
     map<string, AbstractBoxBuilderPtr> builders;

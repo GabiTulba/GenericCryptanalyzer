@@ -1,4 +1,5 @@
 #include "ebox.h"
+#include <algorithm>
 
 EBox::EBox(size_t in_size, size_t out_size, const vector<size_t> &bit_expansion) noexcept(false)
     : AbstractBitShiftBox(in_size, out_size, bit_expansion) {

@@ -1,4 +1,5 @@
 #include "helpers.h"
+#include <algorithm>
 
 const char *hex_chars = "0123456789abcdef";
 
