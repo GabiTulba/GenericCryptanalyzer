@@ -22,6 +22,12 @@ class SBox : public AbstractBox {
     ProbTablePtr prob_table;
 
     /**
+     * @brief table_row the row of `prob_table` for the current input, or `nullptr` if the input has no possible output.
+     * Recomputed in `set_input()`. The table is never modified, so the pointer stays valid.
+     */
+    const ProbTableLine *table_row;
+
+    /**
      * @brief table_idx the current column in the row of the probability table. This is incremented each time
      * `determine_next()` is called.
      */
@@ -40,6 +46,13 @@ class SBox : public AbstractBox {
      */
     double get_best_prob() override;
 
+    /**
+     * @brief looks up the row of `prob_table` for `input` without modifying the table
+     * @param input an input difference
+     * @return a pointer to the row, or `nullptr` if `input` has no entry or its entry is empty
+     */
+    const ProbTableLine *find_row(const dynamic_bitset<> &input) const;
+
   public:
     /**
      * @param in_size size of the input bits of this box
@@ -48,8 +61,9 @@ class SBox : public AbstractBox {
      * @param is_exhaustive a boolean that if set to true will set the sbox to go through all the possible output of the
      * sbox, otherwise will only go through the best output
      *
-     * @pre `prob_table`'s size is a power of 2
-     * @pre `prob_table`'s max element is one less than a power of 2
+     * @pre `prob_table` is non-null and non-empty
+     * @pre `prob_table`'s inputs have `in_size` bits and its outputs have `out_size` bits
+     * @pre `prob_table` has an entry for the zero input difference
      *
      * @throw if the preconditions above are not fulfilled
      */
@@ -62,13 +76,14 @@ class SBox : public AbstractBox {
     void determine_next() override;
 
     /**
-     * @brief sets `prob` to `0`, `is_det` to `false` and `table_idx` to `0`
+     * @brief sets `prob` to `0` and `table_idx` to `0`. `is_det` becomes `false`, unless the current input has no
+     * possible output, in which case the box stays determined
      */
     void reset_determination() override;
 
     /**
-     * @brief sets a subrange `rng` of the input to the value of `bits`. Additionaly, `table_idx` to `0` and computes
-     * `table_entry` from `in_bits`
+     * @brief sets a subrange `rng` of the input to the value of `bits`. Additionally, sets `table_idx` to `0` and
+     * computes `table_row` from `in_bits`
      * @param bits the bits that will be put in `in_bits`
      * @param rng the subrange in which bits will be put in `in_bits`
      */

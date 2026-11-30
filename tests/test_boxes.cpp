@@ -537,6 +537,63 @@ BOOST_AUTO_TEST_CASE(determine_next_after_set_input_reset) {
     BOOST_TEST(sbox.get_output() == to_dynamic_bitset(0x4U, bit_length_out));
 }
 
+// A partial table (like the pDDT used for modular addition) where inputs 0b10 and 0b11 have no entry
+ProbTablePtr make_partial_table() {
+    ProbTablePtr table = std::make_shared<ProbTable>();
+    (*table)[to_dynamic_bitset(0b00U, 2)] = {{to_dynamic_bitset(0b00U, 2), 1.0}};
+    (*table)[to_dynamic_bitset(0b01U, 2)] = {{to_dynamic_bitset(0b10U, 2), 0.5}, {to_dynamic_bitset(0b11U, 2), 0.5}};
+    return table;
+}
+
+BOOST_AUTO_TEST_CASE(bad_constructor_table) {
+    BOOST_CHECK_THROW(SBox(2, 2, nullptr, true), std::logic_error);
+    BOOST_CHECK_THROW(SBox(2, 2, std::make_shared<ProbTable>(), true), std::logic_error);
+
+    ProbTablePtr no_zero_row = make_partial_table();
+    no_zero_row->erase(to_dynamic_bitset(0b00U, 2));
+    BOOST_CHECK_THROW(SBox(2, 2, no_zero_row, true), std::logic_error);
+}
+
+BOOST_AUTO_TEST_CASE(input_missing_from_table) {
+    ProbTablePtr table = make_partial_table();
+    SBox sbox(2, 2, table, true);
+
+    sbox.set_input(to_dynamic_bitset(0b10U, 2), BitsRange(0, 2));
+    BOOST_TEST(sbox.is_determined() == true);
+
+    // The box has no outputs, so it must stay determined when the search resets it
+    sbox.reset_determination();
+    BOOST_REQUIRE(sbox.is_determined() == true);
+
+    sbox.determine_next();
+    BOOST_TEST(sbox.is_determined() == true);
+    BOOST_TEST(sbox.get_probability() == 0.0);
+
+    // The table is shared between boxes and threads, so the box must never modify it
+    BOOST_TEST(table->size() == 2U);
+}
+
+BOOST_AUTO_TEST_CASE(input_found_after_missing) {
+    ProbTablePtr table = make_partial_table();
+    SBox sbox(2, 2, table, true);
+
+    sbox.set_input(to_dynamic_bitset(0b11U, 2), BitsRange(0, 2));
+    BOOST_TEST(sbox.is_determined() == true);
+
+    sbox.set_input(to_dynamic_bitset(0b01U, 2), BitsRange(0, 2));
+    BOOST_TEST(sbox.is_determined() == false);
+
+    sbox.determine_next();
+    BOOST_TEST(sbox.is_determined() == false);
+    BOOST_TEST(sbox.get_probability() == 0.5);
+    BOOST_TEST(sbox.get_output() == to_dynamic_bitset(0b10U, 2));
+
+    sbox.determine_next();
+    BOOST_TEST(sbox.is_determined() == true);
+    BOOST_TEST(sbox.get_output() == to_dynamic_bitset(0b11U, 2));
+    BOOST_TEST(table->size() == 2U);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE(test_box_interaction)
