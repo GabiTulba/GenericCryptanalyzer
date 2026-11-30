@@ -12,27 +12,32 @@ bool CipherAnalyzer::advance_state() {
 
     auto round_entry = rounds[curr_idx]->get_next_state();
     auto round_out = round_entry.first;
+
+    // The round has no outputs left
+    if (round_out.size() == 0) {
+        return true;
+    }
+
     if (curr_idx == 0) {
         round_probs[0] = round_entry.second;
     } else {
         round_probs[curr_idx] = round_entry.second * round_probs[curr_idx - 1];
     }
 
-    if (curr_idx > 0 && round_probs[curr_idx] * opt_probs[rounds.size() - 1 - curr_idx] < global_thresh) {
-        curr_idx--;
+    // This output cannot lead to a characteristic better than `global_thresh`. 
+    if (round_probs[curr_idx] * opt_probs[rounds.size() - 1 - curr_idx] < global_thresh) {
         return true;
-    } else if (curr_idx == 0 && round_probs[curr_idx] * opt_probs[rounds.size() - 1 - curr_idx] < global_thresh) {
-        return false;
     }
 
     if (curr_idx < rounds.size() - 1) {
+        // The next round only needs to produce outputs that can still beat `global_thresh` given the best
+        // possible probability of the rounds after it.
         rounds[curr_idx + 1]->set_input(round_out, {0, round_out.size()});
-        rounds[curr_idx + 1]->set_threshold(global_thresh / round_probs[curr_idx]);
+        rounds[curr_idx + 1]->set_threshold(global_thresh /
+                                            (round_probs[curr_idx] * opt_probs[rounds.size() - 2 - curr_idx]));
     }
 
-    if (curr_idx < rounds.size()) {
-        curr_idx++;
-    }
+    curr_idx++;
 
     return true;
 }
