@@ -19,22 +19,32 @@ bool RoundFunction::advance_state() {
 
     boxes[curr_box_idx]->notify_all();
 
-    for (size_t idx = curr_box_idx == 0 ? 1 : end_det[curr_box_idx - 1] + 1; idx <= end_det[curr_box_idx]; idx++) {
+    size_t prev_end = curr_box_idx == 0 ? 0 : end_det[curr_box_idx - 1];
+    for (size_t idx = prev_end + 1; idx <= end_det[curr_box_idx]; idx++) {
         partial_best_prob[idx] = partial_best_prob[idx - 1] * boxes[idx]->get_best_prob();
     }
 
-    if (curr_box_idx > 0 && partial_prob[curr_box_idx] * partial_best_prob[end_det[curr_box_idx]] <
-                                beta_thresh * partial_best_prob[curr_box_idx]) {
+    // Whether the round's probability stays below `beta_thresh` even if boxes up to `last` give their best output
+    auto below_thresh = [&](size_t last) {
+        return partial_prob[curr_box_idx] * partial_best_prob[last] < beta_thresh * partial_best_prob[curr_box_idx];
+    };
+
+    // Boxes up to `prev_end` don't depend on this output, and outputs come in decreasing probability,
+    // so no later output of this box can do better
+    if (below_thresh(prev_end)) {
+        if (curr_box_idx == 0) {
+            return false;
+        }
         boxes[curr_box_idx--]->reset_determination();
         return true;
-    } else if (curr_box_idx == 0 && partial_prob[curr_box_idx] * partial_best_prob[end_det[curr_box_idx]] <
-                                        beta_thresh * partial_best_prob[curr_box_idx]) {
-        return false;
     }
 
-    if (curr_box_idx < boxes.size()) {
-        curr_box_idx++;
+    // The boxes completed by this output might do better after a later output, so only skip this one
+    if (below_thresh(end_det[curr_box_idx])) {
+        return true;
     }
+
+    curr_box_idx++;
 
     return true;
 }
